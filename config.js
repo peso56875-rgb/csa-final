@@ -1,0 +1,1 @@
+window.EXAM_CONFIG={"url":"https://dlhqotraroetfqkeigyk.supabase.co","key":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRsaHFvdHJhcm9ldGZxa2VpZ3lrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzOTY2NTMsImV4cCI6MjExMTk3MjY1M30.HT_--k5xvfcSDNq9rtdXZT32V7zVNvpv_F0lxpXQvIs"};

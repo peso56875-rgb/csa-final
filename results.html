@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>النتائج</title>
+<style>
+:root{--ink:#12161c;--gold:#ffc61a;--line:#e5e8ee;--muted:#6b7280;--bg:#f4f6f9;--ok:#0f9d58;--bad:#d93025}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{background:var(--ink);color:#fff;padding:16px 0}
+.wrap{max-width:840px;margin:0 auto;padding:0 14px}
+header .brand{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#c8ccd4}
+header h1{margin:4px 0 0;font-size:20px}
+header h1 b{color:var(--gold)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #eef0f3;font-size:14px}
+.row:last-child{border-bottom:none}
+.name{font-size:17px;font-weight:800}
+.score{direction:ltr;font-size:28px;font-weight:800}
+.score small{direction:ltr;font-size:13px;color:var(--muted)}
+.chip{display:inline-block;background:#f1f3f6;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px;margin:2px 4px 2px 0}
+.chip.gold{background:#fff8dc;border-color:#f4dc8a;color:#6b5300;font-weight:700}
+.q{border-top:1px solid #eef0f3;padding:9px 0;font-size:13.5px}
+.q .stem{font-weight:600;direction:ltr;text-align:left;margin-bottom:3px}
+.q .a{direction:ltr;text-align:left;color:#4b5563}
+.q .a b{color:#111}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+details summary{cursor:pointer;font-weight:700;font-size:14px;padding:6px 0}
+.empty{color:var(--muted);font-size:14px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">Cross Sectional Anatomy · Final</div>
+  <h1>لوحة <b>النتائج</b></h1>
+</div></header>
+<div class="wrap">
+  <div id="gate" class="card"><b>محتاج كود الدخول</b><p class="empty">افتح الصفحة من اللينك الخاص اللي فيه الكود.</p></div>
+  <div id="list"></div>
+</div>
+<script src="config.js"></script>
+<script>
+(function(){
+  var QS=[], CFG=window.EXAM_CONFIG||{};
+  var secret=new URLSearchParams(location.search).get('k')||'';
+  var $=function(id){return document.getElementById(id)};
+  var SECS={head:'Head & Brain',chest:'Chest',abdomen:'Abdomen',pelvis:'Pelvis'};
+  if(!secret){return}
+  $('gate').classList.add('hide');
+  Promise.all([
+    fetch('questions.json').then(function(r){return r.json()}),
+    fetch(CFG.url.replace(/\/$/,'')+'/rest/v1/rpc/taqi_results',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':CFG.key,'Authorization':'Bearer '+CFG.key},
+      body:JSON.stringify({p_secret:secret})
+    }).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()})
+  ]).then(function(res){
+    QS=res[0];
+    var rows=(res[1]||[]).filter(function(r){return String(r.name||'').indexOf('FINAL|')===0});
+    render(rows);
+  }).catch(function(e){
+    $('list').innerHTML='<div class="card"><span class="bad">مش قادر أجيب النتائج.</span> <span class="empty">'+e.message+'</span></div>';
+  });
+
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+  function render(rows){
+    if(!rows.length){$('list').innerHTML='<div class="card empty">مفيش تسليمات لسه.</div>';return}
+    rows.sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)});
+    $('list').innerHTML=rows.map(function(r){
+      var total=r.total||1, pct=Math.round(100*r.score/total);
+      var mins=Math.round((r.duration_sec||0)/60);
+      var det=(r.detail||[]).slice().sort(function(a,b){return a.n-b.n});
+      var by={}; det.forEach(function(d){ var s=(QS[d.n-1]||{}).sec; if(!s)return; by[s]=by[s]||[0,0]; by[s][0]+=d.got; by[s][1]+=d.mk; });
+      var secRows=Object.keys(by).map(function(k){
+        var p=Math.round(100*by[k][0]/by[k][1]);
+        return '<div class="row"><span>'+SECS[k]+'</span><b>'+by[k][0]+' / '+by[k][1]+' ('+p+'%)</b></div>';
+      }).join('');
+      var okc=det.filter(function(d){return d.ok}).length;
+      var wrong=det.filter(function(d){return !d.ok});
+      var lines=wrong.map(function(d){
+        var q=QS[d.n-1]||{};
+        var hers='—', right='';
+        if(q.t==='short'){
+          hers=esc((r.answers&&r.answers[d.n])||'');
+          right=esc((q.keys||[]).join(' · '));
+        }else{
+          var idx=(r.answers&&r.answers[d.n]);
+          hers=(idx===undefined||idx===null)?'—':String.fromCharCode(65+ +idx)+') '+esc(q.o?q.o[idx]:'');
+          right=String.fromCharCode(65+q.a)+') '+esc(q.o?q.o[q.a]:'');
+        }
+        return '<div class="q"><div class="stem">'+d.n+'. '+esc(q.q||'')+' <span class="bad">'+d.got+'/'+d.mk+'</span></div>'+
+               '<div class="a">إجابتها: <b>'+hers+'</b></div>'+
+               '<div class="a">الصح: <b>'+right+'</b></div></div>';
+      }).join('');
+      return '<div class="card">'+
+        '<div class="row"><div><div class="name">'+esc(String(r.name||'').replace('FINAL|',''))+'</div>'+
+        '<div><span class="chip">'+new Date(r.created_at).toLocaleString('ar-EG')+'</span>'+
+        '<span class="chip">الوقت: '+mins+' دقيقة</span>'+
+        '<span class="chip">صح: '+okc+' من '+det.length+'</span></div></div>'+
+        '<div class="score">'+r.score+'<small> / '+total+'</small><div style="text-align:left"><span class="chip gold">'+pct+'%</span></div></div></div>'+
+        '<h3 style="font-size:15px;margin:12px 0 4px">الدرجة بالمناطق</h3>'+secRows+
+        '<details><summary>الأسئلة الغلط ('+wrong.length+')</summary>'+ (lines||'<div class="empty">كل حاجة صح.</div>') +'</details>'+
+        '</div>';
+    }).join('');
+  }
+})();
+</script>
+</body>
+</html>
