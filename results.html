@@ -58,7 +58,10 @@ details summary{cursor:pointer;font-weight:700;font-size:14px;padding:6px 0}
     }).then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()})
   ]).then(function(res){
     QS=res[0];
-    var rows=(res[1]||[]).filter(function(r){return String(r.name||'').indexOf('FINAL|')===0});
+    var rows=(res[1]||[]).filter(function(r){
+      var nm=String(r.name||'');
+      return nm.indexOf('FINAL|')===0 && !/TEST|probe/i.test(nm);
+    });
     render(rows);
   }).catch(function(e){
     $('list').innerHTML='<div class="card"><span class="bad">مش قادر أجيب النتائج.</span> <span class="empty">'+e.message+'</span></div>';
